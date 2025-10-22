@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecuBot - Opsec Monitoring</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #0d1117;
+            color: #e6edf3;
+            min-height: 100vh;
+            display: flex;
+            position: relative;
+        }
+
+        /* Security Background Elements */
+        .security-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #3fb950, transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        .security-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .floating-shield {
+            position: absolute;
+            font-size: 24px;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-shield:nth-child(1) { top: 20%; left: 10%; animation-delay: 0s; }
+        .floating-shield:nth-child(2) { top: 60%; left: 80%; animation-delay: 2s; }
+        .floating-shield:nth-child(3) { top: 80%; left: 20%; animation-delay: 4s; }
+
+        .pulse-dot {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #3fb950;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .pulse-dot:nth-child(1) { top: 30%; left: 15%; }
+        .pulse-dot:nth-child(2) { top: 70%; left: 85%; }
+        .pulse-dot:nth-child(3) { top: 85%; left: 45%; }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .security-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, rgba(13, 17, 23, 0.9) 0%, rgba(22, 27, 34, 0.8) 100%);
+            z-index: -1;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background-color: rgba(22, 27, 34, 0.95);
+            border-right: 1px solid #30363d;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #30363d;
+            background-color: rgba(22, 27, 34, 0.95);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(76, 201, 240, 0.1), transparent);
+            animation: headerGlow 4s ease-in-out infinite;
+        }
+
+        @keyframes headerGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #e6edf3;
+            position: relative;
+        }
+        
+        .chat-area {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 0;
+        }
+        
+        .message {
+            padding: 16px;
+            border-radius: 6px;
+            background-color: rgba(22, 27, 34, 0.9);
+            border: 1px solid #30363d;
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(180deg, #3fb950, #238636);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .message:hover::before {
+            opacity: 1;
+        }
+        
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            position: relative;
+        }
+
+        .status-indicator::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 50%;
+            border: 1px solid currentColor;
+            opacity: 0.5;
+            animation: statusPulse 2s infinite;
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 0.2; }
+        }
+        
+        .status-active {
+            background-color: #3fb950;
+        }
+        
+        .status-inactive {
+            background-color: #da3633;
+        }
+        
+        .message-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #e6edf3;
+        }
+        
+        .message-content {
+            font-size: 14px;
+            color: #7d8590;
+            line-height: 1.5;
+        }
+        
+        .security-log {
+            margin-top: 24px;
+        }
+        
+        .security-log h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #7d8590;
+        }
+        
+        .log-entries {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #21262d;
+            font-size: 13px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .log-entry:hover {
+            background-color: rgba(13, 17, 23, 0.3);
+            padding-left: 8px;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .log-bullet {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .log-bullet::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 50%;
+            border: 1px solid currentColor;
+            opacity: 0.3;
+        }
+        
+        .log-bullet-safe {
+            background-color: #3fb950;
+        }
+        
+        .log-bullet-warning {
+            background-color: #d29922;
+        }
+        
+        .log-bullet-danger {
+            background-color: #da3633;
+        }
+        
+        .log-content {
+            flex: 1;
+            color: #e6edf3;
+        }
+        
+        .log-meta {
+            color: #7d8590;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        
+        .input-area {
+            padding: 16px 24px;
+            border-top: 1px solid #30363d;
+            background-color: rgba(22, 27, 34, 0.95);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+        
+        .input-container {
+            display: flex;
+            background-color: rgba(13, 17, 23, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .input-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(76, 201, 240, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .input-container:focus-within::before {
+            opacity: 1;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            color: #e6edf3;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .message-input:focus {
+            outline: none;
+        }
+        
+        .message-input::placeholder {
+            color: #7d8590;
+        }
+        
+        .send-button {
+            padding: 12px 16px;
+            background-color: #238636;
+            color: white;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s;
+        }
+
+        .send-button:hover {
+            background-color: #2ea043;
+            transform: translateY(-1px);
+        }
+        
+        .dimensions {
+            margin-top: 24px;
+            padding: 12px;
+            background-color: rgba(13, 17, 23, 0.8);
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dimensions::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(76, 201, 240, 0.05), transparent);
+        }
+        
+        .dimensions h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #7d8590;
+        }
+        
+        .dimension-value {
+            font-size: 13px;
+            color: #e6edf3;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        
+        .checkbox {
+            width: 16px;
+            height: 16px;
+            border: 1px solid #30363d;
+            border-radius: 3px;
+            margin-right: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .checkbox:hover {
+            border-color: #7d8590;
+        }
+        
+        .checkbox.checked {
+            background-color: #238636;
+            border-color: #238636;
+        }
+        
+        .checkbox.checked::after {
+            content: "✓";
+            color: white;
+            font-size: 12px;
+        }
+        
+        .checkbox-label {
+            font-size: 14px;
+            color: #7d8590;
+            line-height: 1.4;
+        }
+        
+        .file-upload {
+            margin-top: 16px;
+            padding: 12px;
+            background-color: rgba(13, 17, 23, 0.8);
+            border: 1px dashed #30363d;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .file-upload:hover {
+            border-color: #7d8590;
+            background-color: rgba(13, 17, 23, 0.9);
+        }
+
+        .file-upload::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(76, 201, 240, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .file-upload:hover::before {
+            left: 100%;
+        }
+        
+        .file-upload-text {
+            font-size: 13px;
+            color: #7d8590;
+        }
+        
+        .voice-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .voice-button {
+            flex: 1;
+            padding: 12px 16px;
+            background-color: rgba(13, 17, 23, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e6edf3;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .voice-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(76, 201, 240, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .voice-button:hover::before {
+            opacity: 1;
+        }
+        
+        .voice-button:hover {
+            background-color: rgba(22, 27, 34, 0.8);
+            transform: translateY(-1px);
+        }
+        
+        .voice-button.recording {
+            background-color: #da3633;
+            border-color: #da3633;
+        }
+        
+        .voice-button.analyzing {
+            background-color: #d29922;
+            border-color: #d29922;
+        }
+        
+        .voice-icon {
+            font-size: 16px;
+        }
+        
+        .code-block {
+            background-color: rgba(13, 17, 23, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #7d8590;
+            position: relative;
+        }
+
+        .code-block::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(180deg, #7d8590, transparent);
+        }
+        
+        .security-tag {
+            display: inline-block;
+            padding: 2px 6px;
+            background-color: #da3633;
+            color: white;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .security-tag::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .security-tag:hover::before {
+            left: 100%;
+        }
+        
+        .safe-tag {
+            background-color: #3fb950;
+        }
+        
+        .warning-tag {
+            background-color: #d29922;
+        }
+        
+        .file-preview {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(13, 17, 23, 0.5);
+            border-radius: 5px;
+            font-size: 0.9rem;
+            border: 1px solid #30363d;
+        }
+        
+        .file-preview img {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+        
+        .voice-visualizer {
+            height: 40px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+        
+        .voice-bar {
+            width: 3px;
+            background-color: #3fb950;
+            border-radius: 2px;
+            transition: height 0.1s;
+        }
+        
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Records Section Styles */
+        .records-section {
+            margin-top: 24px;
+            padding: 12px;
+            background-color: rgba(13, 17, 23, 0.8);
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .records-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(76, 201, 240, 0.05), transparent);
+        }
+
+        .records-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #7d8590;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .records-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px;
+            background: rgba(22, 27, 34, 0.6);
+            border-radius: 4px;
+            border: 1px solid #30363d;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #e6edf3;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #7d8590;
+            margin-top: 2px;
+        }
+
+        .records-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #30363d;
+            border-radius: 4px;
+            background: rgba(13, 17, 23, 0.6);
+        }
+
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-bottom: 1px solid #21262d;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .record-item:hover {
+            background-color: rgba(22, 27, 34, 0.4);
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-icon {
+            margin-right: 8px;
+            font-size: 14px;
+            width: 16px;
+            text-align: center;
+        }
+
+        .record-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .record-name {
+            color: #e6edf3;
+            font-weight: 500;
+        }
+
+        .record-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #7d8590;
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        .record-status {
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 600;
+        }
+
+        .status-safe {
+            background-color: rgba(63, 185, 80, 0.2);
+            color: #3fb950;
+        }
+
+        .status-warning {
+            background-color: rgba(210, 153, 34, 0.2);
+            color: #d29922;
+        }
+
+        .status-danger {
+            background-color: rgba(218, 54, 51, 0.2);
+            color: #da3633;
+        }
+
+        .clear-records {
+            background: none;
+            border: none;
+            color: #7d8590;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .clear-records:hover {
+            background-color: rgba(218, 54, 51, 0.2);
+            color: #da3633;
+        }
+    </style>
+</head>
+<body>
+    <!-- Security Background Elements -->
+    <div class="security-background">
+        <div class="security-grid"></div>
+        <div class="scan-line"></div>
+        <div class="floating-shield">🛡️</div>
+        <div class="floating-shield">🔒</div>
+        <div class="floating-shield">⚡</div>
+        <div class="pulse-dot"></div>
+        <div class="pulse-dot"></div>
+        <div class="pulse-dot"></div>
+    </div>
+    <div class="security-overlay"></div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="checkbox-container">
+                <div class="checkbox checked"></div>
+                <div class="checkbox-label">SecuBot Active. I'm monitoring for unencrypted files, sensitive data, and voice patterns. Upload files, send messages, or record voice for security analysis.</div>
+            </div>
+            <div class="security-log">
+                <h3>Security Log</h3>
+                <div class="log-entries">
+                    <div class="log-entry">
+                        <div class="log-bullet log-bullet-warning"></div>
+                        <div class="log-content">apprent_asat80x4bz3f41f1a6d777dc4c4af7e4aq</div>
+                        <div class="log-meta">SDAQ:714</div>
+                    </div>
+                    <div class="log-entry">
+                        <div class="log-bullet log-bullet-safe"></div>
+                        <div class="log-content">Message</div>
+                        <div class="log-meta">SDAQ:714</div>
+                    </div>
+                </div>
+            </div>
+            <div class="records-section">
+                <h3>
+                    Scanned Records
+                    <button class="clear-records" id="clearRecords">Clear</button>
+                </h3>
+                <div class="records-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalScanned">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="safeScanned">0</div>
+                        <div class="stat-label">Safe</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="warningScanned">0</div>
+                        <div class="stat-label">Warnings</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="dangerScanned">0</div>
+                        <div class="stat-label">Danger</div>
+                    </div>
+                </div>
+                <div class="records-list" id="recordsList">
+                    <!-- Records will be populated here -->
+                </div>
+            </div>
+            <div class="dimensions">
+                <h3>Dimensions/32-Dimensions</h3>
+                <div class="dimension-value">SDAQ:714</div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="header">
+                <h1>SecuBot</h1>
+            </div>
+            
+            <div class="chat-area" id="chatArea">
+                <div class="message">
+                    <div class="message-header">
+                        <div class="status-indicator status-active"></div>
+                        <div class="message-title">Opsec Monitoring AI</div>
+                    </div>
+                    <div class="message-content">
+                        Security Monitor - Voice Analysis Enabled
+                    </div>
+                </div>
+                
+                <div class="message">
+                    <div class="message-content">
+                        Message appears safe. No sensitive data detected.
+                        <div class="code-block">SDAQ:714</div>
+                    </div>
+                </div>
+                
+                <div class="message">
+                    <div class="message-content">
+                        Uploads apprent_asat80x4bz3f41f1a6d777dc4c4af7e4aq <span class="security-tag warning-tag">SATG</span>
+                        <div class="code-block">SDAQ:714</div>
+                    </div>
+                </div>
+                
+                <div class="message">
+                    <div class="message-content">
+                        <strong>A:</strong> a message is missing in the image. A message should not be assigned to anyone else in question unless the correct.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <div class="input-container">
+                    <input type="text" class="message-input" placeholder="Type a message or paste content to analyze." id="messageInput">
+                    <button class="send-button" id="sendButton">Send</button>
+                </div>
+                <div class="file-upload" id="fileUpload">
+                    <div class="file-upload-text">Upload files for security analysis</div>
+                </div>
+                <div class="voice-controls">
+                    <button class="voice-button" id="startVoice">
+                        <span class="voice-icon">🎤</span>
+                        Start Voice Analysis
+                    </button>
+                    <button class="voice-button" id="stopVoice" disabled>
+                        <span class="voice-icon">⏹️</span>
+                        Stop Recording
+                    </button>
+                </div>
+                <div class="voice-visualizer" id="voiceVisualizer" style="display: none;">
+                    <!-- Voice bars will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            const fileUpload = document.getElementById('fileUpload');
+            const chatArea = document.getElementById('chatArea');
+            const securityLog = document.querySelector('.log-entries');
+            const startVoiceBtn = document.getElementById('startVoice');
+            const stopVoiceBtn = document.getElementById('stopVoice');
+            const voiceVisualizer = document.getElementById('voiceVisualizer');
+            const clearRecordsBtn = document.getElementById('clearRecords');
+            const recordsList = document.getElementById('recordsList');
+            const totalScanned = document.getElementById('totalScanned');
+            const safeScanned = document.getElementById('safeScanned');
+            const warningScanned = document.getElementById('warningScanned');
+            const dangerScanned = document.getElementById('dangerScanned');
+            
+            // Records storage
+            let scannedRecords = [];
+            let recordStats = {
+                total: 0,
+                safe: 0,
+                warning: 0,
+                danger: 0
+            };
+            
+            // Voice analysis variables
+            let mediaRecorder;
+            let audioChunks = [];
+            let isRecording = false;
+            let audioContext;
+            let analyser;
+            let dataArray;
+            let bufferLength;
+            let animationId;
+            
+            // Initialize records from localStorage
+            function initializeRecords() {
+                const savedRecords = localStorage.getItem('secubotRecords');
+                const savedStats = localStorage.getItem('secubotStats');
+                
+                if (savedRecords) {
+                    scannedRecords = JSON.parse(savedRecords);
+                }
+                
+                if (savedStats) {
+                    recordStats = JSON.parse(savedStats);
+                }
+                
+                updateRecordsDisplay();
+            }
+            
+            // Save records to localStorage
+            function saveRecords() {
+                localStorage.setItem('secubotRecords', JSON.stringify(scannedRecords));
+                localStorage.setItem('secubotStats', JSON.stringify(recordStats));
+            }
+            
+            // Update records display
+            function updateRecordsDisplay() {
+                recordsList.innerHTML = '';
+                totalScanned.textContent = recordStats.total;
+                safeScanned.textContent = recordStats.safe;
+                warningScanned.textContent = recordStats.warning;
+                dangerScanned.textContent = recordStats.danger;
+                
+                // Show latest 5 records
+                const displayRecords = scannedRecords.slice(-5).reverse();
+                
+                displayRecords.forEach(record => {
+                    const recordItem = document.createElement('div');
+                    recordItem.className = 'record-item';
+                    
+                    let icon = '📄';
+                    let statusClass = 'status-safe';
+                    
+                    if (record.type === 'voice') {
+                        icon = '🎤';
+                    } else if (record.type === 'file') {
+                        if (record.fileType && record.fileType.includes('image')) {
+                            icon = '🖼️';
+                        }
+                    }
+                    
+                    if (record.status === 'warning') {
+                        statusClass = 'status-warning';
+                    } else if (record.status === 'danger') {
+                        statusClass = 'status-danger';
+                    }
+                    
+                    recordItem.innerHTML = `
+                        <div class="record-icon">${icon}</div>
+                        <div class="record-details">
+                            <div class="record-name">${record.name}</div>
+                            <div class="record-meta">
+                                <span>${record.time}</span>
+                                <span class="record-status ${statusClass}">${record.status.toUpperCase()}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    recordsList.appendChild(recordItem);
+                });
+                
+                if (scannedRecords.length === 0) {
+                    recordsList.innerHTML = '<div style="padding: 20px; text-align: center; color: #7d8590; font-size: 12px;">No records yet</div>';
+                }
+            }
+            
+            // Add record function
+            function addRecord(name, type, status, fileType = null) {
+                const now = new Date();
+                const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                
+                const record = {
+                    id: Date.now(),
+                    name: name,
+                    type: type,
+                    status: status,
+                    fileType: fileType,
+                    time: time,
+                    timestamp: now
+                };
+                
+                scannedRecords.push(record);
+                
+                // Update stats
+                recordStats.total++;
+                if (status === 'safe') recordStats.safe++;
+                else if (status === 'warning') recordStats.warning++;
+                else if (status === 'danger') recordStats.danger++;
+                
+                // Keep only last 50 records
+                if (scannedRecords.length > 50) {
+                    scannedRecords = scannedRecords.slice(-50);
+                }
+                
+                saveRecords();
+                updateRecordsDisplay();
+            }
+            
+            // Clear records
+            clearRecordsBtn.addEventListener('click', function() {
+                scannedRecords = [];
+                recordStats = { total: 0, safe: 0, warning: 0, danger: 0 };
+                saveRecords();
+                updateRecordsDisplay();
+            });
+            
+            // Initialize records on load
+            initializeRecords();
+            
+            // Handle sending messages
+            sendButton.addEventListener('click', function() {
+                const message = messageInput.value.trim();
+                if (message) {
+                    addUserMessage(message);
+                    messageInput.value = '';
+                    
+                    // Simulate SecuBot response after a delay
+                    setTimeout(() => {
+                        analyzeMessage(message);
+                    }, 1000);
+                }
+            });
+            
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendButton.click();
+                }
+            });
+            
+            // Handle file upload
+            fileUpload.addEventListener('click', function() {
+                // Create a file input element
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.multiple = true;
+                fileInput.accept = '.txt,.csv,.log,.json,.xml,.sql,.zip,.gpg,.pgp,.enc,.jpg,.jpeg,.png,.pdf,.doc,.docx';
+                
+                fileInput.addEventListener('change', function() {
+                    if (fileInput.files.length > 0) {
+                        for (let i = 0; i < fileInput.files.length; i++) {
+                            const file = fileInput.files[i];
+                            handleFileUpload(file);
+                        }
+                    }
+                });
+                
+                fileInput.click();
+            });
+            
+            // Voice analysis functionality
+            startVoiceBtn.addEventListener('click', startVoiceRecording);
+            stopVoiceBtn.addEventListener('click', stopVoiceRecording);
+            
+            async function startVoiceRecording() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    
+                    // Set up audio analysis
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    analyser = audioContext.createAnalyser();
+                    const source = audioContext.createMediaStreamSource(stream);
+                    source.connect(analyser);
+                    
+                    analyser.fftSize = 256;
+                    bufferLength = analyser.frequencyBinCount;
+                    dataArray = new Uint8Array(bufferLength);
+                    
+                    // Set up media recorder
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    
+                    mediaRecorder.ondataavailable = (event) => {
+                        audioChunks.push(event.data);
+                    };
+                    
+                    mediaRecorder.onstop = () => {
+                        analyzeVoiceRecording();
+                    };
+                    
+                    mediaRecorder.start();
+                    isRecording = true;
+                    
+                    // Update UI
+                    startVoiceBtn.disabled = true;
+                    startVoiceBtn.classList.add('recording');
+                    stopVoiceBtn.disabled = false;
+                    voiceVisualizer.style.display = 'flex';
+                    
+                    // Start visualization
+                    createVoiceVisualizer();
+                    animateVoiceVisualizer();
+                    
+                    addUserMessage("Voice recording started...");
+                    
+                } catch (error) {
+                    console.error("Error accessing microphone:", error);
+                    addBotMessage("❌ Could not access microphone. Please check permissions.", "warning");
+                }
+            }
+            
+            function stopVoiceRecording() {
+                if (mediaRecorder && isRecording) {
+                    mediaRecorder.stop();
+                    isRecording = false;
+                    
+                    // Stop all tracks
+                    mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                    
+                    // Update UI
+                    startVoiceBtn.disabled = false;
+                    startVoiceBtn.classList.remove('recording');
+                    stopVoiceBtn.disabled = true;
+                    voiceVisualizer.style.display = 'none';
+                    
+                    // Stop animation
+                    cancelAnimationFrame(animationId);
+                    
+                    addUserMessage("Voice recording stopped. Analyzing...");
+                    startVoiceBtn.classList.add('analyzing');
+                }
+            }
+            
+            function createVoiceVisualizer() {
+                voiceVisualizer.innerHTML = '';
+                for (let i = 0; i < 20; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'voice-bar';
+                    bar.style.height = '5px';
+                    voiceVisualizer.appendChild(bar);
+                }
+            }
+            
+            function animateVoiceVisualizer() {
+                if (!isRecording) return;
+                
+                analyser.getByteFrequencyData(dataArray);
+                
+                const bars = voiceVisualizer.querySelectorAll('.voice-bar');
+                const step = Math.floor(bufferLength / bars.length);
+                
+                bars.forEach((bar, i) => {
+                    const value = dataArray[i * step] / 255;
+                    const height = Math.max(5, value * 40);
+                    bar.style.height = `${height}px`;
+                    
+                    // Change color based on intensity
+                    if (value > 0.8) {
+                        bar.style.backgroundColor = '#ef4444'; // Red for high intensity
+                    } else if (value > 0.5) {
+                        bar.style.backgroundColor = '#d29922'; // Yellow for medium intensity
+                    } else {
+                        bar.style.backgroundColor = '#3fb950'; // Green for low intensity
+                    }
+                });
+                
+                animationId = requestAnimationFrame(animateVoiceVisualizer);
+            }
+            
+            function analyzeVoiceRecording() {
+                // Simulate voice analysis (in a real app, this would send to a backend)
+                setTimeout(() => {
+                    startVoiceBtn.classList.remove('analyzing');
+                    
+                    // Simulate voice pattern detection
+                    const isSuspicious = Math.random() > 0.7; // 30% chance of suspicious voice
+                    
+                    if (isSuspicious) {
+                        addBotMessage("⚠️ Suspicious voice pattern detected. Elevated stress levels and aggressive tone identified.", "warning");
+                        addToSecurityLog("Suspicious Voice Pattern", false);
+                        addRecord("Voice Analysis", "voice", "danger");
+                    } else {
+                        addBotMessage("✅ Voice analysis complete. Normal speaking pattern detected. No security concerns.", "safe");
+                        addToSecurityLog("Voice Analysis", true);
+                        addRecord("Voice Analysis", "voice", "safe");
+                    }
+                }, 2000);
+            }
+            
+            // Add user message to chat
+            function addUserMessage(message) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${message}
+                    </div>
+                `;
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+            
+            // Add bot message to chat
+            function addBotMessage(message, type = "normal") {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                
+                let securityTag = '';
+                if (type === "warning") {
+                    securityTag = '<span class="security-tag warning-tag">VOICE RISK</span>';
+                } else if (type === "safe") {
+                    securityTag = '<span class="security-tag safe-tag">VOICE SAFE</span>';
+                }
+                
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${message} ${securityTag}
+                        <div class="code-block">SDAQ:714</div>
+                    </div>
+                `;
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+            
+            // Analyze message for security issues
+            function analyzeMessage(message) {
+                let response = '';
+                let isSafe = true;
+                let securityTag = '';
+                let status = 'safe';
+                
+                // Check for sensitive content patterns
+                if (/(password|api.?key|credential|ssn|social.?security|credit.?card)/i.test(message)) {
+                    response = '⚠️ Sensitive data detected in message. Please use encrypted channels for sharing credentials.';
+                    isSafe = false;
+                    securityTag = '<span class="security-tag warning-tag">SENSITIVE</span>';
+                    status = 'danger';
+                } else if (/(employee|user.?data|personal)/i.test(message)) {
+                    response = '⚠️ Potential personal data detected. Ensure proper encryption before sharing.';
+                    isSafe = false;
+                    securityTag = '<span class="security-tag warning-tag">PERSONAL</span>';
+                    status = 'warning';
+                } else {
+                    response = 'Message appears safe. No sensitive data detected.';
+                    securityTag = '<span class="security-tag safe-tag">SAFE</span>';
+                    status = 'safe';
+                }
+                
+                // Add bot response
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${response} ${securityTag}
+                        <div class="code-block">SDAQ:714</div>
+                    </div>
+                `;
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+                
+                // Add to security log
+                addToSecurityLog(isSafe ? 'Message' : 'Sensitive Message', isSafe);
+                
+                // Add to records
+                addRecord("Text Message", "message", status);
+            }
+            
+            // Handle file upload
+            function handleFileUpload(file) {
+                // Create a file URL for preview (for images)
+                const fileUrl = URL.createObjectURL(file);
+                const isImage = file.type.startsWith('image/');
+                
+                // Add user message about file upload
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                
+                let filePreview = '';
+                if (isImage) {
+                    filePreview = `
+                        <div class="file-preview">
+                            <strong>File: ${file.name}</strong>
+                            <div>Type: ${file.type}</div>
+                            <div>Size: ${formatFileSize(file.size)}</div>
+                            <img src="${fileUrl}" alt="${file.name}">
+                        </div>
+                    `;
+                } else {
+                    filePreview = `
+                        <div class="file-preview">
+                            <strong>File: ${file.name}</strong>
+                            <div>Type: ${file.type}</div>
+                            <div>Size: ${formatFileSize(file.size)}</div>
+                        </div>
+                    `;
+                }
+                
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        Uploaded file: ${file.name}
+                        ${filePreview}
+                    </div>
+                `;
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+                
+                // Analyze file after a delay
+                setTimeout(() => {
+                    analyzeFile(file);
+                }, 1500);
+            }
+            
+            // Format file size
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            // Analyze file for security issues
+            function analyzeFile(file) {
+                let response = '';
+                let isSafe = true;
+                let securityTag = '';
+                let status = 'safe';
+                
+                // Check file extension and name for security issues
+                if (/\.(txt|csv|log|json|xml|sql)$/i.test(file.name)) {
+                    if (/(password|credential|key|secret)/i.test(file.name)) {
+                        response = '⚠️ Unencrypted sensitive file detected. Please encrypt before sharing.';
+                        isSafe = false;
+                        securityTag = '<span class="security-tag warning-tag">UNENCRYPTED</span>';
+                        status = 'danger';
+                    } else {
+                        response = 'File appears safe but contains unencrypted data. Consider encryption for sensitive information.';
+                        securityTag = '<span class="security-tag safe-tag">SAFE</span>';
+                        status = 'warning';
+                    }
+                } else if (/\.(gpg|pgp|enc|zip|7z|rar)$/i.test(file.name)) {
+                    response = '✅ File appears to be encrypted. No action needed.';
+                    securityTag = '<span class="security-tag safe-tag">ENCRYPTED</span>';
+                    status = 'safe';
+                } else if (/\.(jpg|jpeg|png|gif|bmp)$/i.test(file.name)) {
+                    response = '🖼️ Image file uploaded. No sensitive text data detected.';
+                    securityTag = '<span class="security-tag safe-tag">SAFE</span>';
+                    status = 'safe';
+                } else {
+                    response = 'File uploaded. No security issues detected.';
+                    securityTag = '<span class="security-tag safe-tag">SAFE</span>';
+                    status = 'safe';
+                }
+                
+                // Add bot response
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${response} ${securityTag}
+                        <div class="code-block">SDAQ:714</div>
+                    </div>
+                `;
+                chatArea.appendChild(messageDiv);
+                chatArea.scrollTop = chatArea.scrollHeight;
+                
+                // Add to security log
+                addToSecurityLog(file.name, isSafe);
+                
+                // Add to records
+                addRecord(file.name, "file", status, file.type);
+            }
+            
+            // Add entry to security log
+            function addToSecurityLog(content, isSafe) {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                
+                const bulletClass = isSafe ? 'log-bullet-safe' : 'log-bullet-warning';
+                
+                logEntry.innerHTML = `
+                    <div class="log-bullet ${bulletClass}"></div>
+                    <div class="log-content">${content}</div>
+                    <div class="log-meta">SDAQ:714</div>
+                `;
+                
+                // Add to top of log
+                securityLog.insertBefore(logEntry, securityLog.firstChild);
+                
+                // Limit log entries
+                const logEntries = securityLog.querySelectorAll('.log-entry');
+                if (logEntries.length > 5) {
+                    securityLog.removeChild(logEntries[logEntries.length - 1]);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
